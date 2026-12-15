@@ -109,6 +109,13 @@ in a way it can't see, and it will occasionally flag a handler that's fine for a
 (a genuinely global/public read). It never claims a vulnerability. Treat findings as leads, highest
 confidence first. Suppress a reviewed false positive with `// idorbite-ignore`.
 
+## Contributing and security
+
+- How to report a wrong or missing finding, set up a development checkout and what a pull request needs:
+  [CONTRIBUTING.md](CONTRIBUTING.md). Changes to scanner behaviour need a test.
+- Security problems in idorbite itself: [SECURITY.md](SECURITY.md). Please do not open a public issue.
+- Changes are recorded in [CHANGELOG.md](CHANGELOG.md).
+
 ## License
 
 MIT
