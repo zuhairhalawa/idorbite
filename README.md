@@ -15,7 +15,7 @@ resource applies. `idorbite` finds those gaps with a real AST — no API key, fu
 
 ## Install
 
-`idorbite` is not published to npm yet. Install it from source. You need git and Node.js 18 or later.
+`idorbite` is not published to npm yet. Install it from source. You need git and Node.js 20 or later.
 
 ```bash
 git clone https://github.com/zuhairhalawa/idorbite.git
