@@ -12,5 +12,6 @@
     "noUnusedParameters": true,
     "outDir": "dist"
   },
-  "include": ["src", "test"]
+  "include": ["src", "test"],
+  "exclude": ["test/fixtures"]
 }
