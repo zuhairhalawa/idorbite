@@ -25,9 +25,10 @@ Nothing has been released yet: there is no Git tag, no GitHub release and no npm
 - A release workflow that stages the package on npm through trusted publishing. It is switched off until a
   maintainer enables it (see `docs/RELEASING.md`).
 - `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CITATION.cff` and `docs/RELEASING.md`.
-- Regression tests for every detection rule: public and out-of-band NestJS routes, OAuth callbacks, custom actor
-  parameter decorators, `@MembershipRoles`, `validate...Ownership()` calls, `export const GET = handler` and
-  tenant-scoped `getXOrThrow({ workspace })` fetches, each next to a control case that is still flagged.
+- Regression tests for the seven detection rules that were added without tests: public and out-of-band NestJS
+  routes, OAuth callbacks, custom actor parameter decorators, `@MembershipRoles`, `validate...Ownership()` calls,
+  `export const GET = handler` and tenant-scoped `getXOrThrow({ workspace })` fetches, each next to a control case that
+  is still flagged.
 
 ### Changed
 
