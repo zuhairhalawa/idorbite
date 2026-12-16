@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata from this file."
+type: software
+title: idorbite
+abstract: >-
+  Static scanner that flags sibling-handler authorization gaps (insecure direct object reference,
+  broken object-level authorization) in JavaScript and TypeScript web backends. It groups route
+  handlers by the resource they touch and reports handlers that lack the object-level check their
+  siblings apply.
+authors:
+  - family-names: Halawa
+    given-names: Zuhair
+repository-code: "https://github.com/zuhairhalawa/idorbite"
+url: "https://github.com/zuhairhalawa/idorbite"
+license: MIT
+version: 0.1.0
+keywords:
+  - static analysis
+  - application security
+  - authorization
+  - IDOR
+  - BOLA
+  - TypeScript
+  - NestJS
+  - Next.js

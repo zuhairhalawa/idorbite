@@ -101,6 +101,24 @@ Exit status: `1` when a finding at or above the `--fail-on` level exists, otherw
 Confidence tiers: **high** (≥2 siblings guard, the handler takes an object id, this one doesn't),
 **medium** (weaker signals), **low** (review only).
 
+### JSON output
+
+`--json` prints an array with one object per finding, highest score first (`[]` when there is nothing to report):
+
+| Field | Meaning |
+| --- | --- |
+| `confidence` | `high`, `medium` or `low` |
+| `score` | Ranking score between 0 and 1, two decimals |
+| `file`, `line` | Location of the handler, `file` relative to the scanned path |
+| `method`, `handler`, `route` | HTTP method, handler name (for Next.js the exported method name) and route path |
+| `resource` | The resource (database model or service) the handler shares with its siblings |
+| `message` | The same sentence as in the text report |
+| `guardedSiblings` | Siblings that do have a check: `name` and `guards` (the signals found, for example `teamId` or a decorator) |
+
+Text copied from the scanned code is escaped in both outputs: control characters and Unicode bidirectional controls
+appear as escapes (`\uXXXX`, or JSON's short forms such as `\n`), so printing a report cannot change your terminal.
+In JSON the escapes are standard, so parsing returns the original text.
+
 ## Honest limitations
 
 `idorbite` is a **ranker, not a prover**. It does not do taint analysis — it flags handlers worth a
@@ -108,6 +126,13 @@ human look and tells you *which sibling guards and how*. It will miss gaps where
 in a way it can't see, and it will occasionally flag a handler that's fine for a reason it can't know
 (a genuinely global/public read). It never claims a vulnerability. Treat findings as leads, highest
 confidence first. Suppress a reviewed false positive with `// idorbite-ignore`.
+
+## Contributing and security
+
+- How to report a wrong or missing finding, set up a development checkout and what a pull request needs:
+  [CONTRIBUTING.md](CONTRIBUTING.md). Changes to scanner behaviour need a test.
+- Security problems in idorbite itself: [SECURITY.md](SECURITY.md). Please do not open a public issue.
+- Changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
