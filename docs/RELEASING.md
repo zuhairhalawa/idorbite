@@ -19,9 +19,13 @@ In a pull request:
 
 - set the version with `npm version <version> --no-git-tag-version --ignore-scripts`;
 - move the entries under `Unreleased` in `CHANGELOG.md` to a `## [<version>] - <date>` section;
-- set `version` and `date-released` in `CITATION.cff`.
+- set `version` and `date-released` in `CITATION.cff`;
+- only for a release with npm (2b): add an "Install from npm" section to the README above the install-from-source
+  steps, and remove the note under the recording that says `npx idorbite` does not work. npm shows the README that is
+  inside the tarball, so this change has to be in the released commit.
 
-Merge it once CI passes.
+Merge it once CI passes. For a release with npm, merge it in the same sitting as the steps in 2b, because the README on
+`main` mentions npm from that moment.
 
 ## 2a. Release without npm
 
@@ -117,8 +121,7 @@ npm view idorbite@<version> version dist.shasum dist.integrity dist.attestations
 npx idorbite@<version> --help
 ```
 
-`dist.attestations` is present only for a version uploaded by the workflow. Then create the GitHub release as in 2a,
-and change the README's install section to the npm commands.
+`dist.attestations` is present only for a version uploaded by the workflow. Then create the GitHub release as in 2a.
 
 ## If something goes wrong
 
