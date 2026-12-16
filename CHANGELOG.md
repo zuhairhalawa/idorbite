@@ -36,8 +36,10 @@ Nothing has been released yet: there is no Git tag, no GitHub release and no npm
 
 ### Security
 
-- Control characters and Unicode bidirectional overrides copied from scanned code (handler names, paths, routes, guard
+- Control characters and Unicode bidirectional controls copied from scanned code (handler names, paths, routes, guard
   text) are escaped in the pretty report, so a scanned file cannot send escape sequences to the terminal.
+- `--json` output writes C1 controls, the line and paragraph separators and bidirectional controls as `\uXXXX`
+  escapes. The output stays valid JSON and parses to the same data.
 
 ### Known limitations
 
