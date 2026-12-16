@@ -28,8 +28,16 @@ describe('sanitizeForTerminal', () => {
     expect(sanitizeForTerminal(`a${BEL}b`)).toBe('a\\u0007b');
     expect(sanitizeForTerminal('a\r\nb')).toBe('a\\u000d\\u000ab');
     expect(sanitizeForTerminal('a\u009bb')).toBe('a\\u009bb');
-    expect(sanitizeForTerminal('a‮b')).toBe('a\\u202eb');
-    expect(sanitizeForTerminal('a⁦b')).toBe('a\\u2066b');
+    expect(sanitizeForTerminal('a\u202eb')).toBe('a\\u202eb');
+    expect(sanitizeForTerminal('a\u2066b')).toBe('a\\u2066b');
+    expect(sanitizeForTerminal('a\u061cb')).toBe('a\\u061cb');
+    expect(sanitizeForTerminal('a\u2028b\u2029c')).toBe('a\\u2028b\\u2029c');
+  });
+
+  it('keeps unsafe characters out of this test file itself', () => {
+    // They are written as escapes, so the source shows exactly what is tested.
+    const source = readFileSync(fileURLToPath(import.meta.url), 'utf8');
+    expect(source).not.toMatch(/[\u0080-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/);
   });
 });
 
@@ -77,11 +85,36 @@ describe('report output for a scanned project', () => {
     expect(text).not.toContain(BEL);
     expect(text).toContain("@Permissions('datarooms\\u001b[2J\\u001b]0;owned\\u0007|create')");
 
-    // JSON output is data, not terminal text: JSON string escaping already encodes the control characters.
+    // JSON.stringify already writes C0 controls such as ESC and BEL as escapes.
     const raw = reportJson(findings, root);
     expect(raw).not.toContain(ESC);
     expect(raw).not.toContain(BEL);
     const guards = JSON.parse(raw)[0].guardedSiblings.flatMap((g: { guards: string[] }) => g.guards);
     expect(guards).toContain(`@Permissions('datarooms${ESC}[2J${ESC}]0;owned${BEL}|create')`);
+  });
+
+  it('writes C1 controls, line separators and bidirectional controls as escapes in JSON too', () => {
+    const root = join(tmp, 'hostile-json');
+    mkdirSync(root);
+    const source = readFileSync(join(fixtures, 'nest', 'dataroom.controller.ts'), 'utf8');
+    const marker = "@Permissions('datarooms|create')";
+    // U+009B is a one-character CSI on terminals that honour C1 controls; U+202E reverses the text after it.
+    const evil = '\u009b2J\u202eetaerc\u2028\u2066x\u2069';
+    writeFileSync(join(root, 'dataroom.controller.ts'), source.replace(marker, `@Permissions('datarooms${evil}|create')`));
+
+    const { findings } = scan(root);
+    expect(findings.length).toBeGreaterThan(0);
+
+    const text = stripColors(reportPretty(findings, root));
+    const raw = reportJson(findings, root);
+    for (const c of ['\u009b', '\u202e', '\u2028', '\u2066', '\u2069']) {
+      expect(text).not.toContain(c);
+      expect(raw).not.toContain(c);
+    }
+    expect(raw).toContain('datarooms\\u009b2J\\u202eetaerc\\u2028\\u2066x\\u2069|create');
+
+    // Still valid JSON, and it parses back to exactly the text that was scanned.
+    const guards = JSON.parse(raw)[0].guardedSiblings.flatMap((g: { guards: string[] }) => g.guards);
+    expect(guards).toContain(`@Permissions('datarooms${evil}|create')`);
   });
 });
