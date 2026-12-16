@@ -47,7 +47,8 @@ export function reportPretty(findings: Finding[], root: string): string {
     lines.push('');
   }
   const high = findings.filter((f) => f.confidence === 'high').length;
-  lines.push(pc.dim(`Not proof of a vulnerability — review each. Suppress with // idorbite-ignore.`));
+  // No suppression comment is implemented, so the footer must not suggest one.
+  lines.push(pc.dim(`Not proof of a vulnerability — review each.`));
   if (high) lines.push(COLOR.high(`${high} high-confidence — look at these first.`));
   return lines.join('\n');
 }

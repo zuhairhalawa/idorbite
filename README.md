@@ -1,17 +1,14 @@
 # idorbite 🦈
 
-**Find broken object-level authorization (IDOR / BOLA) in JS/TS backends — the #1 API security risk — by spotting handlers that forgot the check their siblings have.**
+**A static scanner for NestJS and Next.js App Router backends. It reports route handlers that lack the
+object-level authorization check their sibling handlers apply (IDOR / BOLA).**
 
-<p align="center">
-  <img src="docs/demo.gif" alt="idorbite flagging a broken object-level authorization gap" width="820">
-</p>
-
-> The recording above types `npx idorbite`. The package is **not on npm yet**, so that command does not
-> work today. Install from source as described under [Install](#install).
-
-The most common access-control bug in real apps isn't exotic. It's one route handler that
-queries a resource *without* the ownership/tenant scope that every sibling handler on that same
-resource applies. `idorbite` finds those gaps with a real AST — no API key, fully offline.
+Broken object level authorization is API1 in the
+[OWASP API Security Top 10 (2023)](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/).
+The shape `idorbite` looks for is one route handler that reads or changes a resource *without* the ownership or tenant
+scope that the other handlers on the same resource apply. It parses the code with
+[ts-morph](https://github.com/dsherret/ts-morph) (the TypeScript compiler API), needs no API key and makes no network
+requests.
 
 ## Install
 
@@ -37,7 +34,7 @@ idorbite — 1 possible authorization gap(s)
   GET /api/teams/[teamId]/datarooms/[id]/documents has no object-level authorization check, but 2 sibling(s) on "dataroomdocument" do (POST /api/teams/[teamId]/datarooms/[id]/documents, GET /api/teams/[teamId]/datarooms/[id]/stats). Review for broken object-level authorization.
   guarded siblings: POST (teamId); GET (teamId)
 
-Not proof of a vulnerability — review each. Suppress with // idorbite-ignore.
+Not proof of a vulnerability — review each.
 1 high-confidence — look at these first.
 ```
 
@@ -58,30 +55,38 @@ idorbite /path/to/your/project/src
 
 `npm unlink -g idorbite` removes the command again.
 
-## Why it works
+## How it works
 
-Across real-world breaches (and a drawer full of published advisories), the same shape recurs:
+The fixture above, `test/fixtures/next/app/api/teams/[teamId]/datarooms/[id]/documents/route.ts`, has this shape:
 
 ```ts
-// ✅ every other handler scopes to the caller's tenant
-export const POST = withTeamApi(async (req, { params }) =>
-  prisma.dataroomDocument.create({ where: { id: params.id, teamId: req.teamId } }));
+export const GET = withTeamApi(async (req: any, { params }: any) => {
+  const { id: dataroomId } = params;
+  // BUG: filtered only by dataroomId — no teamId scope
+  return prisma.dataroomDocument.findMany({ where: { dataroomId, folderId: null } });
+});
 
-// ❌ this one forgot — any team can read any dataroom's documents
-export const GET = withTeamApi(async (req, { params }) =>
-  prisma.dataroomDocument.findMany({ where: { dataroomId: params.id } }));
+export const POST = withTeamApi(async (req: any, { params }: any) => {
+  const { id: dataroomId } = params;
+  const dr = await prisma.dataroom.findUnique({ where: { id: dataroomId, teamId: req.teamId } });
+  return prisma.dataroomDocument.create({ data: { dataroomId: dr.id } });
+});
 ```
 
-Authentication wrappers (`withTeamApi`, `@UseGuards`, `getServerSession`) don't save you here —
-the handler is authenticated, it just never checks the object belongs to you. `idorbite` keys on the
-**object-scope** signal (a `where { teamId }`, a `verifyOwnership()` call), not on authentication, so
-it catches exactly this class.
+Both handlers are wrapped by `withTeamApi`, so both require a logged-in caller, but only `POST` checks that the object
+belongs to the caller's team. `idorbite` groups handlers by the resource they touch (here `dataroomDocument`) and
+looks in each one for an object-level signal: a query scoped by a key such as `teamId` or `userId`, a call such as
+`verifyFolderAccess()`, or an authorization decorator. A wrapper such as `withTeamApi` and a call such as
+`getServerSession()` do not count, so the `GET` above is reported.
 
 ## What it supports
 
-- **NestJS** controllers (`@Controller`, `@Get/@Post/...`, `@Param`, `@HasPermission`, `@Impersonation`, …)
-- **Next.js App Router** route handlers (`route.ts` exporting `GET`/`POST`/…, incl. wrapped `withX(handler)`)
-- Pages Router & Express: on the roadmap.
+- **NestJS** controllers: `@Controller` with `@Get`, `@Post`, `@Put`, `@Patch`, `@Delete` and `@All`, path parameters,
+  authorization decorators such as `@Permissions(...)`, `@HasPermission(...)`, `@Roles(...)` and `@UseGuards(...)`, and
+  parameter decorators that inject the caller, such as `@GetUser()` or `@Impersonation()`.
+- **Next.js App Router** route handlers: `route.ts` files exporting `GET`, `POST` and so on, including handlers wrapped
+  in a function such as `withTeamApi(handler)`.
+- Not supported: the Next.js Pages Router (`pages/api`), Express, Fastify and other frameworks.
 
 ## Usage
 
@@ -98,8 +103,12 @@ idorbite ./src --fail-on none   # always exit 0
 
 Exit status: `1` when a finding at or above the `--fail-on` level exists, otherwise `0`.
 
-Confidence tiers: **high** (≥2 siblings guard, the handler takes an object id, this one doesn't),
-**medium** (weaker signals), **low** (review only).
+Confidence tiers (see `score` in `src/analyze.ts`):
+
+- **high**: at least two siblings have a check, they make up at least 60% of the handlers on the resource, and the
+  reported handler takes an object id from its path;
+- **medium**: at least one sibling has a check and the checked siblings make up at least 40% of the handlers;
+- **low**: any other handler without a check that has at least one checked sibling.
 
 ### JSON output
 
@@ -119,13 +128,25 @@ Text copied from the scanned code is escaped in both outputs: control characters
 appear as escapes (`\uXXXX`, or JSON's short forms such as `\n`), so printing a report cannot change your terminal.
 In JSON the escapes are standard, so parsing returns the original text.
 
-## Honest limitations
+## Limitations
 
 `idorbite` is a **ranker, not a prover**. It does not do taint analysis — it flags handlers worth a
 human look and tells you *which sibling guards and how*. It will miss gaps where the scope is applied
 in a way it can't see, and it will occasionally flag a handler that's fine for a reason it can't know
 (a genuinely global/public read). It never claims a vulnerability. Treat findings as leads, highest
-confidence first. Suppress a reviewed false positive with `// idorbite-ignore`.
+confidence first.
+
+Known gaps, each covered by a test in `test/detection-rules.test.ts`:
+
+- `@UseGuards(...)` counts as an authorization check whatever guard it names. A NestJS handler protected only by an
+  authentication guard, such as `@UseGuards(AuthGuard('jwt'))`, is therefore not reported even when its siblings scope
+  the object.
+- Parameter decorators are recognised as "the caller" by name. A decorator whose name contains `GetUser`,
+  `CurrentUser`, `GetOrg`, `GetSession` and similar counts as scoping even if it injects something else, for example
+  `@GetUserLocale()`. User-agent and IP decorators such as `@GetUserAgent()` and `@GetUserIp()` are excluded.
+
+There is no suppression comment yet: a reviewed false positive cannot be silenced in the source. Use
+`--min-confidence` or `--fail-on` to choose what is shown and what fails a CI run.
 
 ## Contributing and security
 

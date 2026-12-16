@@ -134,6 +134,41 @@ describe('NestJS: parameter decorators that inject request metadata are not the 
   });
 });
 
+// The README's "What it supports", "How it works" and "Limitations" sections describe these cases.
+describe('NestJS: behaviour documented in the README', () => {
+  it.each(["@HasPermission('project:read')", "@Roles('admin')"])('counts %s as an authorization decorator', (decorator) => {
+    const name = decorator.slice(1, decorator.indexOf('('));
+    const src = nest({ route: '/:id/export', name: 'exportProject', decorators: decorator });
+    src['projects.controller.ts'] += `\ndeclare function ${name}(p: string): MethodDecorator;\n`;
+    expect(flagged(src)).toEqual([]);
+  });
+
+  it('counts an @Impersonation() parameter as the caller', () => {
+    const src = nest({ route: '/:id/export', name: 'exportProject', params: '@Impersonation() actor: any' });
+    src['projects.controller.ts'] += `\ndeclare function Impersonation(): ParameterDecorator;\n`;
+    expect(flagged(src)).toEqual([]);
+  });
+
+  it('does not count a getServerSession() call as an object-level check', () => {
+    const body = 'await getServerSession(authOptions);\n    return this.prisma.project.findUnique({ where: { id } });';
+    const src = nest({ route: '/:id/export', name: 'exportProject', body });
+    src['projects.controller.ts'] += `\ndeclare const authOptions: unknown;\ndeclare function getServerSession(o: unknown): Promise<unknown>;\n`;
+    expect(flagged(src)).toEqual(['exportProject']);
+  });
+
+  it('known gap: counts @UseGuards(AuthGuard(...)) as a check, so an authentication-only handler is not reported', () => {
+    const src = nest({ route: '/:id/export', name: 'exportProject', decorators: "@UseGuards(AuthGuard('jwt'))" });
+    src['projects.controller.ts'] += `\ndeclare function UseGuards(g: unknown): MethodDecorator;\ndeclare function AuthGuard(s: string): unknown;\n`;
+    expect(flagged(src)).toEqual([]);
+  });
+
+  it('known gap: counts an unrelated @GetUserLocale() parameter as the caller', () => {
+    const src = nest({ route: '/:id/export', name: 'exportProject', params: '@GetUserLocale() locale: string' });
+    src['projects.controller.ts'] += `\ndeclare function GetUserLocale(): ParameterDecorator;\n`;
+    expect(flagged(src)).toEqual([]);
+  });
+});
+
 /**
  * A Next.js App Router route file for /api/links/[linkId] whose PATCH and DELETE scope `link` to the
  * workspace, plus a GET given as source text.

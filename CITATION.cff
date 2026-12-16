@@ -4,9 +4,9 @@ type: software
 title: idorbite
 abstract: >-
   Static scanner that flags sibling-handler authorization gaps (insecure direct object reference,
-  broken object-level authorization) in JavaScript and TypeScript web backends. It groups route
-  handlers by the resource they touch and reports handlers that lack the object-level check their
-  siblings apply.
+  broken object-level authorization) in NestJS and Next.js App Router backends written in
+  TypeScript or JavaScript. It groups route handlers by the resource they touch and reports handlers
+  that lack the object-level check their siblings apply.
 authors:
   - family-names: Halawa
     given-names: Zuhair

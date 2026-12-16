@@ -1,11 +1,23 @@
 # idorbite — spec (MVP)
 
+This is the design note written before the first version. Where it differs from the code, the README and the tests
+describe what idorbite does today; items marked [next] or [later] are not implemented.
+
 A static CLI that flags **sibling-handler authorization gaps** in JS/TS web backends:
 API route handlers that are missing the ownership/permission check their siblings (handlers on the
-same resource) enforce. This is the OWASP API #1 class (Broken Object Level Authorization / IDOR).
+same resource) enforce. Broken Object Level Authorization (IDOR) is API1 in the
+[OWASP API Security Top 10 (2023)](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/).
 
-Grounded in real bugs found by hand: Immich partner-sync, Rocket.Chat getDeletedMessages,
-Dub analytics folder bypass, Twenty groupBy, Papermark dataroom docs, Teable field-duplicate.
+Publicly reported examples of missing authorization checks in open-source TypeScript backends, each with a public fix
+or advisory:
+
+- Twenty: a `groupBy` query with records returned field values that the caller's role may not read, while the
+  equivalent find query enforced the restriction
+  ([twentyhq/twenty#25911](https://github.com/twentyhq/twenty/issues/25911); the maintainers state it is fixed by
+  [#24718](https://github.com/twentyhq/twenty/pull/24718), with a regression test in
+  [#25206](https://github.com/twentyhq/twenty/pull/25206)).
+- Immich: missing authorization in the partner synchronization stream let a partner read the metadata of Locked
+  Folder assets ([CVE-2026-108165, GHSA-4jh4-m6r3-369v](https://github.com/advisories/GHSA-4jh4-m6r3-369v)).
 
 ## Goals
 - Genuinely useful, free, offline (no API key). npm-installable CLI (`npx idorbite <path>`).
@@ -37,7 +49,7 @@ Optional `--llm` re-rank pass, off by default (BYO key). [later]
 - high: ≥2 siblings guarded, same model, this one is a mutation or returns the object.
 - medium: 1 sibling guarded / mixed signals.
 - low: weak resource match.
-`--min-confidence`, and `// idorbite-ignore` suppression comments.
+`--min-confidence`, and `// idorbite-ignore` suppression comments [later; not implemented].
 
 ## Layout
 - `src/types.ts` — Handler, GuardSignal, Finding.
@@ -47,8 +59,8 @@ Optional `--llm` re-rank pass, off by default (BYO key). [later]
 - `src/analyze.ts` — grouping + flagging + scoring.
 - `src/report.ts` — pretty/json output.
 - `src/cli.ts` — commander entry (`bin: idorbite`).
-- `test/` — vitest + fixtures modeled on the real bugs.
+- `test/` — vitest + fixtures in the sibling-gap shape.
 
 ## Success check
-Run it against a fixture modeled on the Immich/Rocket.Chat/Teable shape and it flags the unguarded
-sibling with high confidence, and does NOT flag a control group where every handler guards.
+Run it against the fixtures in `test/fixtures/` and it flags the unguarded sibling with high
+confidence, and does NOT flag a control group where every handler guards.
