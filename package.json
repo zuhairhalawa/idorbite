@@ -48,7 +48,7 @@
     "typescript"
   ],
   "dependencies": {
-    "commander": "12.1.0",
+    "commander": "15.1.0",
     "picocolors": "1.1.1",
     "ts-morph": "28.0.0"
   },
