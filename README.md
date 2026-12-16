@@ -6,20 +6,57 @@
   <img src="docs/demo.gif" alt="idorbite flagging a broken object-level authorization gap" width="820">
 </p>
 
+> The recording above types `npx idorbite`. The package is **not on npm yet**, so that command does not
+> work today. Install from source as described under [Install](#install).
+
 The most common access-control bug in real apps isn't exotic. It's one route handler that
 queries a resource *without* the ownership/tenant scope that every sibling handler on that same
 resource applies. `idorbite` finds those gaps with a real AST — no API key, fully offline.
 
+## Install
+
+`idorbite` is not published to npm yet. Install it from source. You need git and Node.js 18 or later.
+
 ```bash
-npx idorbite ./src
+git clone https://github.com/zuhairhalawa/idorbite.git
+cd idorbite
+npm ci
+npm run build
+```
+
+Check that the build works by scanning the fixture that ships with the repository:
+
+```bash
+node dist/cli.js test/fixtures/next
 ```
 
 ```
+idorbite — 1 possible authorization gap(s)
+
 [HIGH] app/api/teams/[teamId]/datarooms/[id]/documents/route.ts:5  GET GET
-  GET GET has no authorization check, but 2 sibling(s) on "dataroomdocument" do
-  (POST, GET). Review for broken object-level authorization.
+  GET /api/teams/[teamId]/datarooms/[id]/documents has no object-level authorization check, but 2 sibling(s) on "dataroomdocument" do (POST /api/teams/[teamId]/datarooms/[id]/documents, GET /api/teams/[teamId]/datarooms/[id]/stats). Review for broken object-level authorization.
   guarded siblings: POST (teamId); GET (teamId)
+
+Not proof of a vulnerability — review each. Suppress with // idorbite-ignore.
+1 high-confidence — look at these first.
 ```
+
+The command exits with status 1 here, because the fixture contains a high-confidence finding (see `--fail-on` below).
+
+To scan your own project, pass its path:
+
+```bash
+node dist/cli.js /path/to/your/project/src
+```
+
+Optionally, put an `idorbite` command on your `PATH`. Run this once inside the clone:
+
+```bash
+npm link
+idorbite /path/to/your/project/src
+```
+
+`npm unlink -g idorbite` removes the command again.
 
 ## Why it works
 
@@ -48,12 +85,18 @@ it catches exactly this class.
 
 ## Usage
 
+These examples use the `idorbite` command created by `npm link`. Without it, run `node dist/cli.js` from the
+clone with the same arguments.
+
 ```bash
-npx idorbite [path]                 # scan a directory (default: .)
-npx idorbite ./src --json           # machine-readable output
-npx idorbite ./src --min-confidence medium
-npx idorbite ./src --fail-on high   # non-zero exit for CI (default: high)
+idorbite [path]                 # scan a directory (default: .)
+idorbite ./src --json           # machine-readable output
+idorbite ./src --min-confidence medium
+idorbite ./src --fail-on high   # non-zero exit for CI (default: high)
+idorbite ./src --fail-on none   # always exit 0
 ```
+
+Exit status: `1` when a finding at or above the `--fail-on` level exists, otherwise `0`.
 
 Confidence tiers: **high** (≥2 siblings guard, the handler takes an object id, this one doesn't),
 **medium** (weaker signals), **low** (review only).
