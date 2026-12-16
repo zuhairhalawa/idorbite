@@ -64,7 +64,7 @@ is information, not a gate.
 ## Requirements for a pull request
 
 - `npm run typecheck`, `npm test`, `npm run build` and `npm run verify:package` pass. CI runs them on Linux, macOS and
-  Windows with Node.js 20, 22 and 24, and also runs `npm audit` and CodeQL.
+  Windows with Node.js 20, 22, 24 and 26, and also runs `npm audit` and CodeQL.
 - One topic per pull request, with `README.md` and `CHANGELOG.md` updated when behaviour changes.
 - The scanned project is untrusted input: never execute, import or build it, and pass anything copied from it through
   `sanitizeForTerminal` before printing it.

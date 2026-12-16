@@ -20,7 +20,8 @@ Nothing has been released yet: there is no Git tag, no GitHub release and no npm
   output and `// idorbite-ignore` suppression comments.
 - `npm run typecheck`, `npm run coverage` and `npm run verify:package` (packs the project, installs the tarball into a
   temporary project and runs the installed executable).
-- Continuous integration on Linux, macOS and Windows with Node.js 20, 22 and 24; CodeQL analysis; Dependabot updates.
+- Continuous integration on Linux, macOS and Windows with Node.js 20, 22, 24 and 26; CodeQL analysis; Dependabot
+  updates.
 - A release workflow that stages the package on npm through trusted publishing. It is switched off until a
   maintainer enables it (see `docs/RELEASING.md`).
 - `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CITATION.cff` and `docs/RELEASING.md`.
