@@ -147,8 +147,8 @@ jobs:
         with:
           name: tarball
 
-      # `npm stage publish` needs npm 11.15.0 or later and trusted publishing needs 11.5.1 or later.
-      # The version is pinned on purpose.
+      # Trusted publishing needs npm 11.5.1 or later (https://docs.npmjs.com/trusted-publishers).
+      # The version is pinned on purpose, so a release never runs an npm version that was not reviewed.
       - name: Install the npm version used for staging
         run: npm install --global npm@11.21.3
 

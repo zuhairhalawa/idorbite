@@ -38,9 +38,12 @@ artifact. The README keeps the install-from-source steps.
 ## 2b. Release with npm
 
 Requirements from npm's documentation (read 2026-12-16): trusted publishing needs npm 11.5.1 or later and Node.js
-22.14.0 or later on a GitHub-hosted runner; `npm stage publish` needs npm 11.15.0 or later; the `repository.url` in
-`package.json` must match this repository exactly; and a new trusted publisher that has no successful publish within 2
-days expires. The workflow meets the first three. The last one means: do the steps below in one sitting.
+22.14.0 or later on a GitHub-hosted runner; the `repository.url` in `package.json` must match this repository exactly;
+and a new trusted publisher that has no successful publish within 2 days expires. The workflow meets the first two
+(it pins npm 11.21.3 and Node.js 24). The last one means: do the steps below in one sitting. Sources:
+[Trusted publishing](https://docs.npmjs.com/trusted-publishers),
+[`npm stage`](https://docs.npmjs.com/cli/v11/commands/npm-stage),
+[`npm trust`](https://docs.npmjs.com/cli/v11/commands/npm-trust).
 
 ### First release only: create the package
 
@@ -53,9 +56,18 @@ npm run verify:package
 npm stage publish --access public
 ```
 
-npm then creates the package with a public placeholder version `0.0.0-stage` and holds the real version in the stage
-queue. Approving it on the [Staged Packages page](https://www.npmjs.com/settings/zuhairhalawa/staged-packages)
-publishes it. A version published this way has **no provenance**, because it was built on a personal machine.
+npm's documentation says staged publishing can create a new package; it holds the version in the stage queue until a
+maintainer approves it with 2FA (`npm stage approve <stage-id>`, or the
+[Staged Packages page](https://www.npmjs.com/settings/zuhairhalawa/staged-packages)). A version published this way has
+**no provenance**, because it was built on a personal machine.
+
+When the maintainer's other packages were created this way, the registry also gained a public placeholder version
+`0.0.0-stage` ("Temporary package placeholder for staged publishing"), which is still listed for each of them. If that
+happens here too, mark it deprecated once the real version is public, so nobody installs it by accident:
+
+```sh
+npm deprecate "idorbite@0.0.0-stage" "Placeholder created by npm staged publishing; not a release. Install the latest version."
+```
 
 To get provenance on the very first version instead, do not approve that staged entry: configure the trusted publisher
 (next step), push the tag, approve the entry that the workflow stages, and reject the one staged by hand. npm's
@@ -76,13 +88,15 @@ On npmjs.com open the package, then Settings, then Trusted Publisher, then GitHu
 | Environment name | `npm-release` |
 | Allowed actions | Leave `npm publish` and `npm dist-tag` unticked, so only staging is allowed |
 
-Or, with npm 11.15 or later:
+Or, with npm 11.15.0 or later (the package must already exist, and the command asks for 2FA):
 
 ```sh
 npm trust github idorbite --file release.yml --repo zuhairhalawa/idorbite --env npm-release --allow-stage-publish
+npm trust list idorbite
 ```
 
-npm does not check these values when they are saved. A mistake only shows up when the workflow runs.
+Check every value before saving: a wrong value only shows up as an authentication failure when the workflow runs, and
+an existing trusted publisher cannot be edited, only deleted and created again.
 
 ### Tag, approve, check
 
