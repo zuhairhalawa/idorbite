@@ -37,7 +37,7 @@ idorbite — 1 possible authorization gap(s)
   GET /api/teams/[teamId]/datarooms/[id]/documents has no object-level authorization check, but 2 sibling(s) on "dataroomdocument" do (POST /api/teams/[teamId]/datarooms/[id]/documents, GET /api/teams/[teamId]/datarooms/[id]/stats). Review for broken object-level authorization.
   guarded siblings: POST (teamId); GET (teamId)
 
-Not proof of a vulnerability — review each. Suppress with // idorbite-ignore.
+Not proof of a vulnerability — review each.
 1 high-confidence — look at these first.
 ```
 

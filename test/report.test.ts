@@ -50,11 +50,23 @@ describe('report output for a scanned project', () => {
     expect(text).toContain('[HIGH]');
     expect(text).toContain('GET /api/teams/[teamId]/datarooms/[id]/documents has no object-level authorization check');
     expect(text).toContain('guarded siblings: POST (teamId); GET (teamId)');
+    // There is no suppression comment, so the report must not point to one.
+    expect(text).not.toContain('idorbite-ignore');
 
     const json = JSON.parse(reportJson(findings, root));
     expect(json).toHaveLength(1);
     expect(json[0]).toMatchObject({ confidence: 'high', method: 'GET', line: 5, resource: 'dataroomdocument' });
     expect(json[0].file.replace(/\\/g, '/')).toBe('app/api/teams/[teamId]/datarooms/[id]/documents/route.ts');
+  });
+
+  it('prints exactly the sample output shown in the README', () => {
+    const readme = readFileSync(join(here, '..', 'README.md'), 'utf8').replace(/\r\n/g, '\n');
+    const sample = readme.match(/node dist\/cli\.js test\/fixtures\/next\n```\n\n```\n([\s\S]*?)\n```/)?.[1];
+    expect(sample).toBeDefined();
+    const root = join(fixtures, 'next');
+    // The location is printed with the platform's path separator.
+    const text = stripColors(reportPretty(scan(root).findings, root)).replace(/\\/g, '/');
+    expect(text).toBe(sample);
   });
 
   it('says so when there is nothing to report', () => {
