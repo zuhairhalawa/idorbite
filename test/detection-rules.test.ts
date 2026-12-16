@@ -114,6 +114,26 @@ describe('NestJS: authorization signals (96bbb71)', () => {
   });
 });
 
+describe('NestJS: parameter decorators that inject request metadata are not the caller', () => {
+  // The actor rule matches decorator names by substring (getuser, requser, requestuser, ...). These
+  // decorators inject the client's user agent or IP address, which says nothing about who owns the
+  // object, so the handler must still be reported.
+  it.each(['GetUserAgent', 'ReqUserAgent', 'RequestUserAgent', 'GetUserIp', 'RequestUserIp', 'UserAgent'])(
+    'still flags a handler whose extra parameter is @%s()',
+    (decorator) => {
+      const src = nest({ route: '/:id/export', name: 'exportProject', params: `@${decorator}() meta: string` });
+      src['projects.controller.ts'] += `\ndeclare function ${decorator}(): ParameterDecorator;\n`;
+      expect(flagged(src)).toEqual(['exportProject']);
+    },
+  );
+
+  it.each(['GetUser', 'CurrentUser', 'GetUserId', 'ReqUser'])('still counts @%s() as the caller', (decorator) => {
+    const src = nest({ route: '/:id/export', name: 'exportProject', params: `@${decorator}() actor: any` });
+    src['projects.controller.ts'] += `\ndeclare function ${decorator}(): ParameterDecorator;\n`;
+    expect(flagged(src)).toEqual([]);
+  });
+});
+
 /**
  * A Next.js App Router route file for /api/links/[linkId] whose PATCH and DELETE scope `link` to the
  * workspace, plus a GET given as source text.

@@ -13,6 +13,12 @@ const GUARD_DECORATORS =
 const ACTOR_PARAM =
   /(impersonation|getuser|currentuser|authuser|autheduser|loggedinuser|requser|requestuser|user.?from.?request|getuserid|getorg|org.?from.?request|getsession|session.?from.?request|getaccount|account.?from.?request|getmember|getworkspace|workspace.?from.?request|getteam|gettenant|principal|^user$|^session$|^account$|^org$|^me$|^actor$|^viewer$)/i;
 
+/**
+ * Decorators whose names contain an actor word but inject request metadata, not the actor:
+ * @GetUserAgent(), @ReqUserAgent(), @GetUserIp(). They say nothing about who owns the object.
+ */
+const NOT_ACTOR_PARAM = /user.?(agent|ip)/i;
+
 /** Call-expression names that strongly imply an authorization/ownership check. */
 const GUARD_CALL =
   /(verif(y|ies).*access|assert[A-Z_]|assertcan|^can[A-Z]|can[A-Z]\w*access|check.*perm|check.*access|ensure.*(owner|access|member|permission)|validate\w*(owner|access|member|permission|ownership)|authoriz|requireaccess|requireperm|hasperm|haspermission|hasaccess|canaccess|checkowner|validatepermission|guard)/i;
@@ -53,7 +59,7 @@ export function detectGuards(
   }
 
   for (const p of paramDecoratorNames) {
-    if (ACTOR_PARAM.test(p)) add({ kind: 'scoped-query', detail: `@${p} (actor-scoped)` });
+    if (ACTOR_PARAM.test(p) && !NOT_ACTOR_PARAM.test(p)) add({ kind: 'scoped-query', detail: `@${p} (actor-scoped)` });
   }
 
   if (!body) return out;

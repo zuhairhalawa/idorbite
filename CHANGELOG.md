@@ -38,6 +38,12 @@ Nothing has been released yet: there is no Git tag, no GitHub release and no npm
 - Dependencies with known vulnerabilities were updated: `ts-morph` 24.0.0 to 28.0.0, `vitest` 2.1.8 to 4.1.12, `tsx`
   4.19.2 to 4.23.16. Scanner output for the bundled fixtures is unchanged.
 
+### Fixed
+
+- A NestJS parameter decorator that injects the client's user agent or IP address, such as `@GetUserAgent()`,
+  `@ReqUserAgent()` or `@GetUserIp()`, no longer makes an unguarded handler count as scoped to the caller. The
+  actor-parameter rule matched `getuser` inside those names, so such a handler was not reported.
+
 ### Security
 
 - Control characters and Unicode bidirectional controls copied from scanned code (handler names, paths, routes, guard
