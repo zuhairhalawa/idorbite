@@ -1,7 +1,7 @@
 {
   "name": "idorbite",
   "version": "0.1.0",
-  "description": "Static scanner that flags sibling-handler authorization gaps (IDOR / Broken Object Level Authorization) in JS/TS web backends.",
+  "description": "Static scanner that flags sibling-handler authorization gaps (IDOR / Broken Object Level Authorization) in NestJS and Next.js App Router backends.",
   "license": "MIT",
   "author": "zuhairhalawa",
   "homepage": "https://github.com/zuhairhalawa/idorbite#readme",

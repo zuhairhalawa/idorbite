@@ -1,4 +1,4 @@
-// Fixture modeled on the Papermark / Teable sibling-gap shape.
+// Fixture for the sibling-gap shape in a NestJS controller.
 // getDocuments is the vulnerable one: siblings scope by team / call verifyFolderAccess, it doesn't.
 import { Controller, Get, Post, Patch, Param, Body } from '@nestjs/common';
 

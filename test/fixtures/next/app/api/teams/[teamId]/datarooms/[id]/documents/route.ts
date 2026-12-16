@@ -1,4 +1,4 @@
-// Fixture modeled on the real Papermark bug: the GET handler is wrapped by withTeamApi (auth) but
+// Fixture for the sibling-gap shape: the GET handler is wrapped by withTeamApi (auth) but
 // forgets to scope by teamId, while the POST sibling does. withTeamApi is NOT an object-level guard.
 import prisma from '@/lib/prisma';
 
