@@ -14,7 +14,18 @@ const tmp = mkdtempSync(join(tmpdir(), 'idorbite-verify-'));
 const proj = join(tmp, 'proj');
 let failures = 0;
 
-const q = (s) => '"' + String(s).replace(/"/g, '\\"') + '"';
+// Quote one argument for the shell that spawnSync uses: /bin/sh on POSIX, cmd.exe on Windows.
+const q = (value) => {
+  const s = String(value);
+  if (isWin) {
+    // cmd.exe has no escape for a double quote inside a quoted argument, and Windows paths cannot
+    // contain one. Backslashes are path separators there and must stay as they are.
+    if (s.includes('"')) throw new Error('cannot quote an argument containing a double quote for cmd.exe: ' + s);
+    return '"' + s + '"';
+  }
+  // Inside double quotes, sh gives \ " $ and ` a special meaning; escape all four.
+  return '"' + s.replace(/[\\"$`]/g, '\\$&') + '"';
+};
 
 function sh(cmd, cwd) {
   const r = spawnSync(cmd, { shell: true, cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
